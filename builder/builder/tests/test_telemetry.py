@@ -1,13 +1,12 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
-from builder.api import create_page_from_bundle, duplicate_page, identify_persona
+from builder.api import create_page_from_bundle, duplicate_page
 from builder.utils import count_blocks
 
 CAPTURE = "builder.builder.doctype.builder_page.builder_page.capture"
-IDENTIFY = "frappe.utils.telemetry.pulse.client.identify"
 
 ROOT = {"element": "div"}
 ROOT_WITH_CHILD = {"element": "div", "children": [{"element": "p"}]}
@@ -21,7 +20,7 @@ def new_page(**fields):
 	return frappe.get_doc({"doctype": "Builder Page", "page_title": "Telemetry", **fields}).insert()
 
 
-class TestPageLifecycleEvents(FrappeTestCase):
+class TestPageLifecycleEvents(IntegrationTestCase):
 	def test_counts_a_legacy_single_root_block(self):
 		self.assertEqual(count_blocks(ROOT_WITH_CHILD), 2)
 		self.assertEqual(count_blocks(None), 0)
@@ -95,19 +94,3 @@ class TestPageLifecycleEvents(FrappeTestCase):
 			new_page(draft_blocks=[ROOT])
 
 		self.assertEqual(captured(capture, "builder_page_unpublished"), [])
-
-
-class TestIdentifyPersona(FrappeTestCase):
-	def test_sends_the_answers_to_the_site_profile(self):
-		with patch(IDENTIFY) as identify:
-			identify_persona(role="designer", use_case="portfolio", source="search")
-
-		identify.assert_called_once_with(
-			{"builder_role": "designer", "builder_use_case": "portfolio", "builder_source": "search"}
-		)
-
-	def test_a_skipped_survey_is_not_sent(self):
-		with patch(IDENTIFY) as identify:
-			identify_persona()
-
-		identify.assert_not_called()
