@@ -126,9 +126,7 @@ import { computed, nextTick, reactive, ref } from "vue";
 import LucideChevronLeft from "~icons/lucide/chevron-left";
 
 // Every event carries the (anonymized, stable) user id, so this single event can
-// be joined to the rest of the user's funnel for persona-wise segmentation. The
-// answers are also attached to the site's Pulse profile (identify_persona) so
-// site-level metrics split by persona without a join.
+// be joined to the rest of the user's funnel for persona-wise segmentation.
 const telemetry = useTelemetry();
 const { templateCategoryFilter } = useDashboardState();
 // ?persona_survey=test shows the survey off Frappe Cloud and logs the payload.
@@ -226,12 +224,13 @@ const cloneError = ref("");
 
 const otherInput = ref<InstanceType<typeof Textarea>>();
 
-// personal greeting; fullname is an email until the fetch lands (skip it then)
+// personal greeting; fullname is the user ID until the fetch lands (skip it then)
 const userInfo = getUserInfo(sessionUser.value);
 const greetingName = computed(() => {
 	const fullname = userInfo?.fullname;
-	// skip the name until it resolves, or when it's an email / the Guest fallback
-	if (!fullname || fullname.includes("@") || fullname === "Guest") return "";
+	// skip the name until it resolves, or when it's an email / the user ID / the Guest fallback
+	if (!fullname || fullname.includes("@") || fullname === sessionUser.value || fullname === "Guest")
+		return "";
 	return `, ${fullname.split(" ")[0]}`;
 });
 const screen = computed(() => {
@@ -240,7 +239,7 @@ const screen = computed(() => {
 	if (step.value === "password")
 		return {
 			heading: __("Set a password"),
-			subtitle: __("You sign in as {0} with it.", [sessionUser.value]),
+			subtitle: __("You sign in as {0} with it.", [userInfo.email || sessionUser.value]),
 		};
 	if (step.value === "start")
 		return {
